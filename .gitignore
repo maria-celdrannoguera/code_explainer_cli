@@ -1,0 +1,12 @@
+# Entorno virtual de Python
+venv/
+.venv/
+env/
+
+# Claves de API y variables de entorno
+.env
+
+# Archivos temporales de Python y caché
+__pycache__/
+*.pyc
+.pytest_cache/
