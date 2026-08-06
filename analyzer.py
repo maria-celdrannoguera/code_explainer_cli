@@ -1,14 +1,12 @@
 import os
-import time
 from pathlib import Path
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
+import ollama
 
 load_dotenv()
 
-MAX_RETRIES = 3
-RETRY_DELAY = 60
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "codellama:7b")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 
 def explicar_codigo(fichero_path: str, linea_inicio: int, linea_fin: int) -> str:
@@ -28,15 +26,6 @@ def explicar_codigo(fichero_path: str, linea_inicio: int, linea_fin: int) -> str
     contexto_completo = "".join(lineas)
     fragmento = "".join(lineas[linea_inicio - 1 : linea_fin])
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise EnvironmentError(
-            "GEMINI_API_KEY no encontrada. "
-            "Crea un archivo .env con tu clave de API."
-        )
-
-    client = genai.Client(api_key=api_key)
-
     prompt = (
         "Eres un profesor de programacion experto. "
         "A continuacion recibiras el contenido COMPLETO de un archivo de codigo "
@@ -55,33 +44,18 @@ def explicar_codigo(fichero_path: str, linea_inicio: int, linea_fin: int) -> str
         "Responde en espanol, con un lenguaje accesible pero preciso."
     )
 
-    modelos = ["gemini-1.5-flash", "gemini-2.0-flash"]
-    ultimo_error = None
-
-    for modelo in modelos:
-        for intento in range(1, MAX_RETRIES + 1):
-            try:
-                response = client.models.generate_content(
-                    model=modelo,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=0.4,
-                        max_output_tokens=2048,
-                    ),
-                )
-                return response.text
-            except Exception as e:
-                ultimo_error = e
-                if "429" in str(e) and intento < MAX_RETRIES:
-                    print(
-                        f"  Cuota agotada en {modelo}. "
-                        f"Reintento {intento}/{MAX_RETRIES} en {RETRY_DELAY}s..."
-                    )
-                    time.sleep(RETRY_DELAY)
-                else:
-                    break
-
-    raise ultimo_error
+    try:
+        response = ollama.chat(
+            model=OLLAMA_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            options={"temperature": 0.4, "num_ctx": 4096}
+        )
+        return response["message"]["content"]
+    except Exception as e:
+        raise Exception(
+            f"Error al conectar con Ollama: {e}. "
+            f"Verifica que Ollama este ejecutandose y el modelo {OLLAMA_MODEL} este descargado."
+        )
 
 
 if __name__ == "__main__":
@@ -98,6 +72,6 @@ if __name__ == "__main__":
     try:
         resultado = explicar_codigo(archivo, inicio, fin)
         print(resultado)
-    except (FileNotFoundError, ValueError, EnvironmentError) as e:
+    except (FileNotFoundError, ValueError, Exception) as e:
         print(f"Error: {e}")
         sys.exit(1)

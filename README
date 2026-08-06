@@ -1,6 +1,53 @@
 # Profesor de código
-Herramienta en Python para explicar bloques de código dentro de un archivo usando IA
+Herramienta en Python para explicar bloques de código dentro de un archivo usando IA local
 
-# Herramientas
+## Características
+- Explica fragmentos de código paso a paso
+- Funciona 100% local sin conexión a internet
+- Soporte para múltiples lenguajes (Python, JS, TS, SQL, etc.)
+- Interfaz visual con Rich
+
+## Requisitos
+- Python 3.10+
+- [Ollama](https://ollama.ai) instalado
+
+## Instalación
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/maria-celdrannoguera/code_explainer_cli.git
+cd code_explainer_cli
+
+# 2. Crear entorno virtual
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# venv\Scripts\activate  # Windows
+
+# 3. Instalar dependencias
+pip install -r requirements.txt
+
+# 4. Instalar Ollama (macOS)
+brew install ollama
+
+# 5. Iniciar Ollama
+ollama serve
+
+# 6. Descargar modelo (~4GB)
+ollama pull codellama:7b
+
+# 7. Copiar configuración
+cp .env.example .env
+```
+
+## Uso
+
+```bash
+python main.py archivo.py
+```
+
+Selecciona las líneas que quieres explicar y la IA te dará una explicación detallada.
+
+## Herramientas
 - Python
-- API de Google Gemini
+- Ollama (IA local)
+- Rich (interfaz CLI)
